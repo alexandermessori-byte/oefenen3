@@ -1,0 +1,502 @@
+{{ 'section-product-hero.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign product = all_products[section.settings.product]
+  if product == blank or product.handle == blank
+    assign product = nil
+  endif
+  assign current_variant = product.selected_or_first_available_variant
+-%}
+
+<section class="ph" id="ph-{{ section.id }}" data-section-id="{{ section.id }}">
+  <div class="ph__wrap">
+
+    {%- comment -%} ---------- LEFT: GALLERY ---------- {%- endcomment -%}
+    <div class="ph__gallery">
+      {%- if product and product.images.size > 0 -%}
+        <div class="ph__main">
+          <button class="ph__arrow ph__arrow--prev" type="button" aria-label="Previous image" data-ph-prev>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+
+          <div class="ph__slides" data-ph-slides>
+            {%- for img in product.images -%}
+              <div class="ph__slide{% if forloop.first %} is-active{% endif %}" data-ph-slide="{{ forloop.index0 }}">
+                <img
+                  src="{{ img | image_url: width: 1200 }}"
+                  alt="{{ img.alt | escape | default: product.title }}"
+                  loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
+                  width="1200"
+                  height="1200"
+                >
+              </div>
+            {%- endfor -%}
+          </div>
+
+          <button class="ph__arrow ph__arrow--next" type="button" aria-label="Next image" data-ph-next>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+        {%- if product.images.size > 1 -%}
+          <div class="ph__thumbs" data-ph-thumbs>
+            {%- for img in product.images -%}
+              <button
+                type="button"
+                class="ph__thumb{% if forloop.first %} is-active{% endif %}"
+                data-ph-thumb="{{ forloop.index0 }}"
+                aria-label="Show image {{ forloop.index }}"
+              >
+                <img src="{{ img | image_url: width: 200 }}" alt="" loading="lazy" width="200" height="200">
+              </button>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      {%- else -%}
+        <div class="ph__main ph__main--placeholder">
+          <div class="ph__slide is-active">
+            {{ 'product-1' | placeholder_svg_tag: 'ph__placeholder' }}
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- comment -%} ---------- RIGHT: INFO ---------- {%- endcomment -%}
+    <div class="ph__info">
+
+      {%- if section.settings.tagline != blank -%}
+        <div class="ph__tagline">{{ section.settings.tagline }}</div>
+      {%- endif -%}
+
+      {%- if section.settings.show_social_proof -%}
+        <div class="ph__social">
+          <div class="ph__avatars">
+            {%- for block in section.blocks -%}
+              {%- if block.type == 'avatar' -%}
+                <span class="ph__avatar">
+                  {%- if block.settings.image -%}
+                    <img src="{{ block.settings.image | image_url: width: 80 }}" alt="" width="40" height="40">
+                  {%- endif -%}
+                </span>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+          <span class="ph__social-text">
+            <strong>{{ section.settings.social_name }}</strong>
+            {%- if section.settings.verified -%}
+              <svg class="ph__check" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle cx="8" cy="8" r="8" fill="#1d9bf0"/>
+                <path d="M11.5 5.5l-4.2 4.2L5 7.4" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            {%- endif -%}
+            {{ section.settings.social_text }}
+          </span>
+        </div>
+      {%- endif -%}
+
+      {%- if section.settings.show_rating -%}
+        <div class="ph__rating">
+          <span class="ph__stars" aria-hidden="true">
+            {%- for i in (1..5) -%}
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="#f5a3b6"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            {%- endfor -%}
+          </span>
+          <span class="ph__rating-text">{{ section.settings.rating_value }} ({{ section.settings.rating_count }} reviews)</span>
+        </div>
+      {%- endif -%}
+
+      <h1 class="ph__title">{{ product.title | default: section.settings.fallback_title }}</h1>
+
+      <div class="ph__price">
+        {%- if current_variant.compare_at_price > current_variant.price -%}
+          <span class="ph__price-compare">{{ current_variant.compare_at_price | money }}</span>
+          <span class="ph__price-sale">{{ current_variant.price | money }}</span>
+          {%- if section.settings.sale_badge != blank -%}
+            <span class="ph__sale-badge">{{ section.settings.sale_badge }}</span>
+          {%- endif -%}
+        {%- else -%}
+          <span class="ph__price-sale">{{ current_variant.price | default: 2595 | money }}</span>
+        {%- endif -%}
+      </div>
+
+      {%- if section.settings.show_installments -%}
+        <p class="ph__installments">
+          or 4 interest-free payments of
+          <strong>{{ current_variant.price | default: 2595 | divided_by: 4 | money }}</strong>
+          {%- if section.settings.installments_label != blank -%}
+            with <span class="ph__pay-pill">{{ section.settings.installments_label }}</span>
+          {%- endif -%}
+        </p>
+      {%- endif -%}
+
+      {%- if section.blocks.size > 0 -%}
+        <div class="ph__usps">
+          {%- for block in section.blocks -%}
+            {%- if block.type == 'usp' -%}
+              <div class="ph__usp">
+                <span class="ph__usp-icon">
+                  {%- if block.settings.icon -%}
+                    <img src="{{ block.settings.icon | image_url: width: 48 }}" alt="" width="24" height="24">
+                  {%- else -%}
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+                  {%- endif -%}
+                </span>
+                <span class="ph__usp-text">{{ block.settings.text }}</span>
+              </div>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+
+      <form method="post" action="/cart/add" enctype="multipart/form-data" class="ph__form" data-ph-form>
+
+        {%- if product.options_with_values.first and product.options_with_values.first.name contains 'olor' -%}
+          {%- assign color_option = product.options_with_values.first -%}
+          <div class="ph__color">
+            <span class="ph__color-label">COLOR: <strong data-ph-color-name>{{ current_variant.options.first }}</strong></span>
+            <div class="ph__swatches" role="radiogroup">
+              {%- for value in color_option.values -%}
+                <button
+                  type="button"
+                  class="ph__swatch{% if value == current_variant.options.first %} is-active{% endif %}"
+                  data-ph-swatch="{{ value | escape }}"
+                  style="background:{{ value | handleize }};"
+                  title="{{ value }}"
+                  aria-label="{{ value }}"
+                >
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                </button>
+              {%- endfor -%}
+            </div>
+          </div>
+        {%- endif -%}
+
+        <div class="ph__bundles">
+          {%- for block in section.blocks -%}
+            {%- if block.type == 'bundle' -%}
+              {%- assign b_index = forloop.index -%}
+              <label class="ph__bundle{% if block.settings.is_default %} is-active{% endif %}" data-ph-bundle>
+                {%- if block.settings.tag != blank -%}
+                  <span class="ph__bundle-tag">{{ block.settings.tag }}</span>
+                {%- endif -%}
+
+                <input
+                  type="radio"
+                  name="ph-bundle"
+                  value="{{ block.settings.quantity }}"
+                  data-variant-id="{{ block.settings.variant_id | default: current_variant.id }}"
+                  {% if block.settings.is_default %}checked{% endif %}
+                >
+
+                <div class="ph__bundle-row">
+                  <span class="ph__radio"></span>
+                  <div class="ph__bundle-main">
+                    <div class="ph__bundle-title">
+                      {{ block.settings.title }}
+                      {%- if block.settings.save_label != blank -%}
+                        <span class="ph__save">{{ block.settings.save_label }}</span>
+                      {%- endif -%}
+                    </div>
+                    <div class="ph__bundle-sub">{{ block.settings.subtitle }}</div>
+                  </div>
+                  <div class="ph__bundle-price">
+                    <div class="ph__bundle-now">{{ block.settings.price }}</div>
+                    {%- if block.settings.compare_price != blank -%}
+                      <div class="ph__bundle-was">{{ block.settings.compare_price }}</div>
+                    {%- endif -%}
+                  </div>
+                </div>
+
+                {%- if block.settings.is_default and color_option -%}
+                  <div class="ph__bundle-color">
+                    <label class="ph__bundle-color-label">Color</label>
+                    <select name="id" class="ph__select" data-ph-variant-select>
+                      {%- for v in product.variants -%}
+                        <option value="{{ v.id }}"{% if v.id == current_variant.id %} selected{% endif %}>{{ v.title }}</option>
+                      {%- endfor -%}
+                    </select>
+                  </div>
+                {%- endif -%}
+
+                {%- if block.settings.perks != blank -%}
+                  <div class="ph__perks">
+                    {%- assign perks = block.settings.perks | newline_to_br | split: '<br />' -%}
+                    {%- for perk in perks -%}
+                      {%- assign clean = perk | strip -%}
+                      {%- if clean != blank -%}
+                        <div class="ph__perk">
+                          <span class="ph__perk-icon">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                          </span>
+                          <span>{{ clean }}</span>
+                        </div>
+                      {%- endif -%}
+                    {%- endfor -%}
+                  </div>
+                {%- endif -%}
+              </label>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+
+        <button type="submit" class="ph__cta" data-ph-add>{{ section.settings.cta_text }}</button>
+
+        <div class="ph__shipping">
+          {%- if section.settings.shipped_today != blank -%}
+            <span class="ph__ship-pill">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="#ff7a00"><path d="M3 4h13v10H3zM16 8h4l1 3v3h-5z"/></svg>
+              {{ section.settings.shipped_today }}
+            </span>
+          {%- endif -%}
+          {%- if section.settings.shipping_text != blank -%}
+            <span class="ph__ship-text">{{ section.settings.shipping_flag }} | {{ section.settings.shipping_text }}</span>
+          {%- endif -%}
+        </div>
+
+        {%- if section.settings.urgency_title != blank -%}
+          <div class="ph__urgency">
+            <div class="ph__urgency-title">{{ section.settings.urgency_title }}</div>
+            <div class="ph__urgency-text">{{ section.settings.urgency_text }}</div>
+            <div class="ph__bar"><span style="width: {{ section.settings.urgency_percent }}%;"></span></div>
+          </div>
+        {%- endif -%}
+      </form>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* fallback inline styles in case asset is missing */
+  .ph{padding:24px;background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .ph__wrap{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+  @media (max-width:900px){.ph__wrap{grid-template-columns:1fr}}
+  .ph__gallery{display:flex;flex-direction:column;gap:12px}
+  .ph__main{position:relative;background:#f3f3f3;border-radius:18px;aspect-ratio:1/1;overflow:hidden}
+  .ph__main--placeholder{display:flex;align-items:center;justify-content:center}
+  .ph__slides{position:relative;width:100%;height:100%}
+  .ph__slide{position:absolute;inset:0;opacity:0;transition:opacity .25s ease;display:flex;align-items:center;justify-content:center}
+  .ph__slide.is-active{opacity:1;position:relative}
+  .ph__slide img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+  .ph__arrow{position:absolute;top:50%;transform:translateY(-50%);background:#fff;border:1px solid #e5e5e5;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;color:#222}
+  .ph__arrow--prev{left:12px}.ph__arrow--next{right:12px}
+  .ph__thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px}
+  .ph__thumb{flex:0 0 80px;height:80px;border-radius:10px;overflow:hidden;border:2px solid transparent;background:#f3f3f3;cursor:pointer;padding:0}
+  .ph__thumb img{width:100%;height:100%;object-fit:cover}
+  .ph__thumb.is-active{border-color:#111}
+
+  .ph__info{display:flex;flex-direction:column;gap:14px;max-width:560px}
+  .ph__tagline{align-self:center;background:#f1f1f1;border-radius:999px;padding:8px 16px;font-size:13px;color:#444}
+  .ph__social{display:flex;align-items:center;gap:10px;font-size:14px;color:#444;justify-content:center}
+  .ph__avatars{display:flex}
+  .ph__avatar{width:26px;height:26px;border-radius:50%;overflow:hidden;border:2px solid #fff;margin-left:-8px;background:#ddd;display:inline-block}
+  .ph__avatar:first-child{margin-left:0}
+  .ph__avatar img{width:100%;height:100%;object-fit:cover}
+  .ph__social-text strong{color:#111;font-weight:600}
+  .ph__check{vertical-align:-2px;margin:0 2px}
+  .ph__rating{display:flex;align-items:center;gap:8px;font-size:14px;color:#333;justify-content:center}
+  .ph__stars{display:inline-flex;gap:2px}
+  .ph__title{font-size:32px;line-height:1.15;margin:4px 0;font-weight:700}
+  .ph__price{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:18px}
+  .ph__price-compare{color:#a00;text-decoration:line-through}
+  .ph__price-sale{font-weight:700;font-size:20px}
+  .ph__sale-badge{background:#ff5a5f;color:#fff;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;letter-spacing:.4px}
+  .ph__installments{margin:0;font-size:13px;color:#444}
+  .ph__pay-pill{background:#b2f5d3;border-radius:6px;padding:2px 8px;font-weight:600;font-size:12px}
+
+  .ph__usps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ph__usp{display:flex;align-items:center;gap:8px;background:#f7f7f8;border-radius:10px;padding:10px 12px;font-size:13px;color:#222}
+  .ph__usp-icon{width:26px;height:26px;border-radius:50%;background:#fde6ec;display:inline-flex;align-items:center;justify-content:center;color:#d4356b}
+
+  .ph__color{display:flex;flex-direction:column;gap:8px}
+  .ph__color-label{font-size:12px;letter-spacing:.6px;color:#555}
+  .ph__color-label strong{color:#111}
+  .ph__swatches{display:flex;gap:10px}
+  .ph__swatch{width:34px;height:34px;border-radius:50%;border:2px solid #fff;outline:1px solid #ddd;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+  .ph__swatch.is-active{outline:2px solid #111}
+  .ph__swatch svg{opacity:0}
+  .ph__swatch.is-active svg{opacity:1}
+
+  .ph__bundles{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .ph__bundle{position:relative;border:1.5px solid #e5e5e5;border-radius:14px;padding:14px;cursor:pointer;display:block;background:#fff}
+  .ph__bundle.is-active{border-color:#f3a3b8;box-shadow:0 0 0 1px #f3a3b8 inset}
+  .ph__bundle input{position:absolute;opacity:0;pointer-events:none}
+  .ph__bundle-tag{position:absolute;top:-10px;right:14px;background:#cfd6ff;color:#1a2a6c;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600}
+  .ph__bundle-row{display:flex;align-items:center;gap:12px}
+  .ph__radio{width:20px;height:20px;border-radius:50%;border:2px solid #ccc;flex:0 0 20px;display:inline-block;position:relative}
+  .ph__bundle.is-active .ph__radio{border-color:#e389a6}
+  .ph__bundle.is-active .ph__radio:after{content:"";position:absolute;inset:3px;border-radius:50%;background:#e389a6}
+  .ph__bundle-main{flex:1}
+  .ph__bundle-title{font-weight:600;display:flex;align-items:center;gap:8px}
+  .ph__save{background:#fde6ec;color:#b9265a;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600}
+  .ph__bundle-sub{font-size:12px;color:#666}
+  .ph__bundle-price{text-align:right}
+  .ph__bundle-now{font-weight:700}
+  .ph__bundle-was{color:#999;text-decoration:line-through;font-size:12px}
+  .ph__bundle-color{margin-top:10px;padding-top:10px;border-top:1px dashed #eee;display:flex;flex-direction:column;gap:4px}
+  .ph__bundle-color-label{font-size:12px;color:#666}
+  .ph__select{padding:10px 12px;border:1px solid #e5e5e5;border-radius:8px;background:#fff;font-size:14px}
+  .ph__perks{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+  .ph__perk{display:flex;align-items:center;gap:8px;font-size:13px;color:#222}
+  .ph__perk-icon{width:24px;height:24px;border-radius:6px;background:#fde6ec;display:inline-flex;align-items:center;justify-content:center;color:#b9265a}
+
+  .ph__cta{margin-top:6px;background:#000;color:#fff;border:0;border-radius:10px;padding:16px;font-weight:700;letter-spacing:1px;cursor:pointer;font-size:14px}
+  .ph__cta:hover{background:#222}
+
+  .ph__shipping{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#444;margin-top:6px;flex-wrap:wrap;gap:8px}
+  .ph__ship-pill{display:inline-flex;align-items:center;gap:6px;color:#ff7a00;font-weight:600}
+
+  .ph__urgency{margin-top:6px}
+  .ph__urgency-title{font-weight:700;font-size:14px}
+  .ph__urgency-text{font-size:12px;color:#666;margin-bottom:6px}
+  .ph__bar{height:6px;background:#fde6ec;border-radius:999px;overflow:hidden}
+  .ph__bar span{display:block;height:100%;background:linear-gradient(90deg,#f3a3b8,#e36a8c);border-radius:999px}
+</style>
+
+<script>
+(function(){
+  var root = document.getElementById('ph-{{ section.id }}');
+  if(!root) return;
+
+  // Gallery
+  var slides = root.querySelectorAll('[data-ph-slide]');
+  var thumbs = root.querySelectorAll('[data-ph-thumb]');
+  var prev = root.querySelector('[data-ph-prev]');
+  var next = root.querySelector('[data-ph-next]');
+  var idx = 0;
+
+  function show(i){
+    if(!slides.length) return;
+    idx = (i + slides.length) % slides.length;
+    slides.forEach(function(s, n){ s.classList.toggle('is-active', n === idx); });
+    thumbs.forEach(function(t, n){ t.classList.toggle('is-active', n === idx); });
+  }
+  thumbs.forEach(function(t, n){ t.addEventListener('click', function(){ show(n); }); });
+  if(prev) prev.addEventListener('click', function(){ show(idx - 1); });
+  if(next) next.addEventListener('click', function(){ show(idx + 1); });
+
+  // Bundle selection
+  var bundles = root.querySelectorAll('[data-ph-bundle]');
+  bundles.forEach(function(b){
+    b.addEventListener('click', function(){
+      bundles.forEach(function(x){ x.classList.remove('is-active'); });
+      b.classList.add('is-active');
+      var input = b.querySelector('input[type="radio"]');
+      if(input) input.checked = true;
+    });
+  });
+
+  // Color swatches
+  var swatches = root.querySelectorAll('[data-ph-swatch]');
+  var colorName = root.querySelector('[data-ph-color-name]');
+  var select = root.querySelector('[data-ph-variant-select]');
+  swatches.forEach(function(sw){
+    sw.addEventListener('click', function(){
+      swatches.forEach(function(x){ x.classList.remove('is-active'); });
+      sw.classList.add('is-active');
+      var val = sw.getAttribute('data-ph-swatch');
+      if(colorName) colorName.textContent = val;
+      if(select){
+        Array.prototype.forEach.call(select.options, function(opt){
+          if(opt.text.indexOf(val) !== -1) select.value = opt.value;
+        });
+      }
+    });
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Product hero",
+  "tag": "section",
+  "class": "section-product-hero",
+  "settings": [
+    { "type": "header", "content": "Product" },
+    { "type": "product", "id": "product", "label": "Product" },
+    { "type": "text", "id": "fallback_title", "label": "Fallback title", "default": "Peel-off Lip Stain" },
+
+    { "type": "header", "content": "Top tagline" },
+    { "type": "text", "id": "tagline", "label": "Tagline pill", "default": "The viral peel-off lip stain" },
+
+    { "type": "header", "content": "Social proof" },
+    { "type": "checkbox", "id": "show_social_proof", "label": "Show social proof", "default": true },
+    { "type": "text", "id": "social_name", "label": "Name", "default": "Kim" },
+    { "type": "checkbox", "id": "verified", "label": "Verified checkmark", "default": true },
+    { "type": "text", "id": "social_text", "label": "Text after name", "default": "and 100.000+ others purchased" },
+
+    { "type": "header", "content": "Rating" },
+    { "type": "checkbox", "id": "show_rating", "label": "Show rating", "default": true },
+    { "type": "text", "id": "rating_value", "label": "Rating value", "default": "4.8/5" },
+    { "type": "text", "id": "rating_count", "label": "Number of reviews", "default": "59,274" },
+
+    { "type": "header", "content": "Price" },
+    { "type": "text", "id": "sale_badge", "label": "Sale badge text", "default": "FLASH SALE" },
+    { "type": "checkbox", "id": "show_installments", "label": "Show installments line", "default": true },
+    { "type": "text", "id": "installments_label", "label": "Installments provider", "default": "afterpay" },
+
+    { "type": "header", "content": "Call to action" },
+    { "type": "text", "id": "cta_text", "label": "Button text", "default": "ADD TO CART" },
+
+    { "type": "header", "content": "Shipping line" },
+    { "type": "text", "id": "shipped_today", "label": "Pill text", "default": "Shipped today" },
+    { "type": "text", "id": "shipping_flag", "label": "Flag emoji or text", "default": "🇳🇱" },
+    { "type": "text", "id": "shipping_text", "label": "Shipping text", "default": "Free shipping to NL" },
+
+    { "type": "header", "content": "Urgency" },
+    { "type": "text", "id": "urgency_title", "label": "Title", "default": "Selling out fast" },
+    { "type": "text", "id": "urgency_text", "label": "Subtext", "default": "Due to high demand, limited quantities available" },
+    { "type": "range", "id": "urgency_percent", "label": "Bar fill (%)", "min": 0, "max": 100, "step": 5, "default": 70 }
+  ],
+  "blocks": [
+    {
+      "type": "avatar",
+      "name": "Social avatar",
+      "limit": 5,
+      "settings": [
+        { "type": "image_picker", "id": "image", "label": "Avatar image" }
+      ]
+    },
+    {
+      "type": "usp",
+      "name": "USP pill",
+      "limit": 6,
+      "settings": [
+        { "type": "image_picker", "id": "icon", "label": "Icon (optional)" },
+        { "type": "text", "id": "text", "label": "Text", "default": "Deep pigmented color" }
+      ]
+    },
+    {
+      "type": "bundle",
+      "name": "Bundle option",
+      "limit": 4,
+      "settings": [
+        { "type": "text", "id": "title", "label": "Title", "default": "1 bottle" },
+        { "type": "text", "id": "subtitle", "label": "Subtitle", "default": "Regular price" },
+        { "type": "text", "id": "price", "label": "Price", "default": "€25,95" },
+        { "type": "text", "id": "compare_price", "label": "Compare price", "default": "€33,95" },
+        { "type": "text", "id": "save_label", "label": "Savings badge (e.g. SAVE €34,25)" },
+        { "type": "text", "id": "tag", "label": "Top-right tag (e.g. Most popular)" },
+        { "type": "text", "id": "quantity", "label": "Quantity", "default": "1" },
+        { "type": "text", "id": "variant_id", "label": "Variant ID (optional override)" },
+        { "type": "checkbox", "id": "is_default", "label": "Default selection", "default": false },
+        { "type": "textarea", "id": "perks", "label": "Perks (one per line)", "default": "+ FREE Mystery Gift\n+ FREE Shipping" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product hero",
+      "blocks": [
+        { "type": "avatar" },
+        { "type": "avatar" },
+        { "type": "usp", "settings": { "text": "Deep pigmented color" } },
+        { "type": "usp", "settings": { "text": "Smudge-resistant & waterproof" } },
+        { "type": "usp", "settings": { "text": "Lasts up to 12 hours" } },
+        { "type": "usp", "settings": { "text": "Easy peel-off application" } },
+        { "type": "bundle", "settings": { "title": "1 bottle", "subtitle": "Regular price", "price": "€25,95", "compare_price": "€33,95", "is_default": true, "perks": "" } },
+        { "type": "bundle", "settings": { "title": "2 bottles", "subtitle": "Temporary deal", "price": "€33,65", "compare_price": "€67,90", "save_label": "SAVE €34,25", "tag": "Most popular", "quantity": "2" } }
+      ]
+    }
+  ]
+}
+{% endschema %}
